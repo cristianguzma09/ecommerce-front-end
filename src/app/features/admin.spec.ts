@@ -123,16 +123,14 @@ describe('Usuarios', () => {
     const fixture = TestBed.createComponent(UserForm);
     (fixture.componentRef as ComponentRef<UserForm>).setInput('id', '2');
     fixture.detectChanges();
-    httpMock()
-      .expectOne(`${API}/api/users/2`)
-      .flush({
-        id: 2,
-        username: 'cliente',
-        email: 'c@x.com',
-        fullName: 'Cliente',
-        role: 'CUSTOMER',
-        active: true,
-      });
+    httpMock().expectOne(`${API}/api/users/2`).flush({
+      id: 2,
+      username: 'cliente',
+      email: 'c@x.com',
+      fullName: 'Cliente',
+      role: 'CUSTOMER',
+      active: true,
+    });
     await fixture.whenStable();
     fixture.componentInstance.save();
     const req = httpMock().expectOne({ method: 'PUT', url: `${API}/api/users/2` });
@@ -159,6 +157,21 @@ describe('Reports', () => {
     expect(text).toContain('Productos activos (1)');
     expect(text).toContain('Camiseta');
     expect(text).toContain('cliente');
+  });
+
+  it('al CUSTOMER solo le muestra productos activos (los Top 5 son de ADMIN)', async () => {
+    localStorage.clear();
+    setSession('CUSTOMER', 'cliente');
+    TestBed.configureTestingModule({ imports: [Reports], providers: provideTestHttp() });
+    const fixture = TestBed.createComponent(Reports);
+    fixture.detectChanges();
+    httpMock().expectOne(`${API}/api/reports/active-products`).flush([product()]);
+    httpMock().expectNone(`${API}/api/reports/top-products`);
+    httpMock().expectNone(`${API}/api/reports/top-customers`);
+    await fixture.whenStable();
+    const text = (fixture.nativeElement as HTMLElement).textContent!;
+    expect(text).toContain('Productos activos (1)');
+    expect(text).not.toContain('Top 5');
   });
 });
 
@@ -189,9 +202,11 @@ describe('Descuentos', () => {
       endDate: '2026-12-31T23:59:00',
       active: true,
       frequentCustomerMinOrders: 4,
+      currentlyActive: true,
     });
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Dentro del rango');
     expect((el.querySelector('#startDate') as HTMLInputElement).value).toBe('2026-12-01T00:00');
     fixture.componentInstance.save();
     const req = httpMock().expectOne({ method: 'PUT', url: `${API}/api/discounts/config` });

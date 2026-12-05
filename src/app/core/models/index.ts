@@ -111,6 +111,8 @@ export interface DiscountConfig {
   endDate: string;
   active: boolean;
   frequentCustomerMinOrders?: number;
+  /** Solo lectura: indica si hoy se está dentro del rango de descuento. */
+  currentlyActive?: boolean;
 }
 
 export interface TopProduct {
