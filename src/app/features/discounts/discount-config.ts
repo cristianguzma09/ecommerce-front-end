@@ -36,6 +36,18 @@ export function toApiValue(value: string): string {
   imports: [ReactiveFormsModule],
   template: `
     <h1>Configuración de descuentos</h1>
+    @if (currentlyActive() !== null) {
+      <p>
+        Estado actual:
+        <span class="badge" [class.badge-off]="!currentlyActive()">
+          {{
+            currentlyActive()
+              ? 'Dentro del rango: descuentos vigentes'
+              : 'Fuera del rango: sin descuentos'
+          }}
+        </span>
+      </p>
+    }
     <div class="card info">
       Las órdenes registradas dentro del rango obtienen 10%. Los pedidos aleatorios obtienen 50%.
       Los clientes frecuentes (a partir de N órdenes) reciben 5% adicional. Fuera del rango no se
@@ -69,6 +81,7 @@ export class DiscountConfigPage implements OnInit {
   private readonly discountService = inject(DiscountService);
   private readonly notify = inject(NotificationService);
   protected readonly saving = signal(false);
+  protected readonly currentlyActive = signal<boolean | null>(null);
 
   protected readonly form = this.fb.nonNullable.group(
     {
@@ -82,13 +95,15 @@ export class DiscountConfigPage implements OnInit {
 
   ngOnInit(): void {
     this.discountService.getConfig().subscribe({
-      next: (c) =>
+      next: (c) => {
+        this.currentlyActive.set(c.currentlyActive ?? null);
         this.form.patchValue({
           startDate: toInputValue(c.startDate),
           endDate: toInputValue(c.endDate),
           frequentCustomerMinOrders: c.frequentCustomerMinOrders ?? 3,
           active: c.active,
-        }),
+        });
+      },
       error: (err: unknown) =>
         this.notify.error(errorMessage(err, 'No fue posible cargar la configuración')),
     });
@@ -107,8 +122,9 @@ export class DiscountConfigPage implements OnInit {
     };
     this.saving.set(true);
     this.discountService.updateConfig(config).subscribe({
-      next: () => {
+      next: (saved) => {
         this.saving.set(false);
+        this.currentlyActive.set(saved?.currentlyActive ?? null);
         this.notify.success('Configuración guardada');
       },
       error: (err: unknown) => {
