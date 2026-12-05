@@ -21,7 +21,7 @@ export interface CartLine {
     <div class="card info">
       <strong>Descuentos:</strong> si la orden se registra dentro del rango de fechas configurado
       obtiene 10%; si eliges <em>pedido aleatorio</em> obtiene 50%; y si eres cliente frecuente
-      recibes 5% adicional. El backend calcula el descuento final al registrar la orden.
+      recibes 5% adicional. 
     </div>
 
     <div class="grid-2">
